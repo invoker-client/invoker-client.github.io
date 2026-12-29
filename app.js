@@ -6,6 +6,7 @@
   const TRIAL_HWIDS_KEY = "invoker_web_trial_hwids";
   const REDEEMED_KEYS_KEY = "invoker_web_redeemed_keys";
 
+  const BRIDGE_BASE = "http://127.0.0.1:47291";
   const MAX_ACCOUNTS_PER_HWID = 2;
   const PROMO_CODE = "NEW2027YEAR";
   const PROMO_DISCOUNT = 0.10;
@@ -66,7 +67,6 @@
 
   // =========================================================================
   // Shared Deterministic Key Codec (100% identical to C# InvokerLoader!)
-  // Format: xxxxxxxx-xxxxxxxx (lowercase letters + digits mixed randomly)
   // =========================================================================
   const KEY_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
   const KEY_SECRET = "invoker#2027!key$v1";
@@ -86,7 +86,7 @@
   }
 
   function toBase36Fixed3(val) {
-    const n = (val >>> 0) % 46656; // 36^3
+    const n = (val >>> 0) % 46656;
     const d2 = Math.floor(n / 1296);
     const d1 = Math.floor((n % 1296) / 36);
     const d0 = n % 36;
@@ -127,7 +127,6 @@
       const left = raw16.slice(0, 8);
       const right = raw16.slice(8, 16);
 
-      // Ensure both halves contain mixed lowercase letters AND digits
       if (/[a-z]/.test(left) && /[0-9]/.test(left) && /[a-z]/.test(right) && /[0-9]/.test(right)) {
         return `${left}-${right}`;
       }
@@ -162,14 +161,108 @@
   }
 
   // =========================================================================
-  // Persistent Device HWID (for Browser Anti-Abuse Trial & Reg Cap)
+  // Live InvokerLoader.exe Bridge State (127.0.0.1:47291)
   // =========================================================================
-  function getDeviceHwid() {
+  const bridge = {
+    connected: false,
+    hwid: "",
+    trialUsed: false,
+    regsRemaining: MAX_ACCOUNTS_PER_HWID,
+    maxRegs: MAX_ACCOUNTS_PER_HWID,
+    activeLoaderUser: "",
+    remoteUser: null,
+    importedOnce: false,
+  };
+
+  async function bridgeFetch(path, bodyObj, timeoutMs = 1400) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const opts = bodyObj !== undefined
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(bodyObj),
+            signal: ctrl.signal,
+          }
+        : { method: "GET", signal: ctrl.signal };
+      const resp = await fetch(`${BRIDGE_BASE}${path}`, opts);
+      clearTimeout(timer);
+      if (!resp.ok) return null;
+      return await resp.json();
+    } catch {
+      clearTimeout(timer);
+      return null;
+    }
+  }
+
+  function applyBridgeMeta(meta) {
+    if (!meta) return;
+    if (meta.hwid) bridge.hwid = meta.hwid;
+    if (typeof meta.trialUsed === "boolean") bridge.trialUsed = meta.trialUsed;
+    if (typeof meta.regsRemaining === "number") bridge.regsRemaining = meta.regsRemaining;
+    if (typeof meta.maxRegs === "number") bridge.maxRegs = meta.maxRegs;
+    if (typeof meta.activeLoaderUser === "string") bridge.activeLoaderUser = meta.activeLoaderUser;
+  }
+
+  async function pollLoaderBridge(forceRefresh) {
+    const data = await bridgeFetch("/api/ping", undefined, 900);
+    if (!data || !data.ok) {
+      if (bridge.connected || forceRefresh) {
+        bridge.connected = false;
+        bridge.remoteUser = null;
+        bridge.importedOnce = false;
+        syncAccountUi();
+      }
+      return false;
+    }
+
+    const justConnected = !bridge.connected;
+    bridge.connected = true;
+    applyBridgeMeta(data);
+
+    // One-time seamless import of any accounts previously registered in browser localStorage!
+    if (justConnected || !bridge.importedOnce) {
+      bridge.importedOnce = true;
+      const localUsers = loadUsers();
+      if (localUsers.length > 0) {
+        const imp = await bridgeFetch("/api/sync-import", { users: localUsers }, 2200);
+        if (imp && imp.meta) applyBridgeMeta(imp.meta);
+      }
+    }
+
+    // Refresh currently logged-in web user from InvokerLoader's live database!
+    const session = getSession();
+    if (session && session.username) {
+      const uRes = await bridgeFetch("/api/user", { username: session.username }, 1500);
+      if (uRes && uRes.meta) applyBridgeMeta(uRes.meta);
+      if (uRes && uRes.ok && uRes.user) {
+        bridge.remoteUser = uRes.user;
+      }
+    } else if (justConnected && bridge.activeLoaderUser) {
+      // Auto-sign into the website using the currently logged-in InvokerLoader account!
+      const uRes = await bridgeFetch("/api/user", { username: bridge.activeLoaderUser }, 1500);
+      if (uRes && uRes.ok && uRes.user) {
+        bridge.remoteUser = uRes.user;
+        localStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({ pid: uRes.user.pid, username: uRes.user.username, createdAt: uRes.user.createdAt })
+        );
+      }
+    }
+
+    syncAccountUi();
+    return true;
+  }
+
+  // =========================================================================
+  // Browser Fallback HWID & Local Storage (used only when Loader is closed)
+  // =========================================================================
+  function getBrowserFallbackHwid() {
     let saved = localStorage.getItem(HWID_KEY);
     if (saved && /^INV-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(saved)) {
       return saved;
     }
-    // Derive stable hardware-ish browser seed + persisted token
     const seed = [
       navigator.userAgent || "",
       navigator.platform || "",
@@ -179,13 +272,16 @@
       String(screen.colorDepth || 24),
       Intl.DateTimeFormat().resolvedOptions().timeZone || "",
     ].join("|");
-
     const h1 = fnvMix32(seed + ":hwid1").toString(16).toUpperCase().padStart(8, "0");
     const h2 = fnvMix32(seed + ":hwid2").toString(16).toUpperCase().padStart(8, "0");
     const hex12 = (h1 + h2).slice(0, 12);
     saved = `INV-${hex12.slice(0, 4)}-${hex12.slice(4, 8)}-${hex12.slice(8, 12)}`;
     localStorage.setItem(HWID_KEY, saved);
     return saved;
+  }
+
+  function getActiveHwid() {
+    return bridge.connected && bridge.hwid ? bridge.hwid : getBrowserFallbackHwid();
   }
 
   function loadJsonArray(key) {
@@ -201,11 +297,12 @@
     localStorage.setItem(key, JSON.stringify(arr));
   }
 
-  function isTrialUsedForHwid(hwid) {
-    return loadJsonArray(TRIAL_HWIDS_KEY).includes(hwid);
+  function isTrialUsedNow() {
+    if (bridge.connected) return bridge.trialUsed;
+    return loadJsonArray(TRIAL_HWIDS_KEY).includes(getActiveHwid());
   }
 
-  function markTrialUsedForHwid(hwid) {
+  function markLocalTrialUsed(hwid) {
     const list = loadJsonArray(TRIAL_HWIDS_KEY);
     if (!list.includes(hwid)) {
       list.push(hwid);
@@ -213,11 +310,11 @@
     }
   }
 
-  function isKeyRedeemed(key) {
+  function isLocalKeyRedeemed(key) {
     return loadJsonArray(REDEEMED_KEYS_KEY).includes(key);
   }
 
-  function markKeyRedeemed(key) {
+  function markLocalKeyRedeemed(key) {
     const list = loadJsonArray(REDEEMED_KEYS_KEY);
     if (!list.includes(key)) {
       list.push(key);
@@ -237,6 +334,8 @@
     account: document.getElementById("tab-account"),
   };
 
+  const loaderSyncPill = document.getElementById("loaderSyncPill");
+  const loaderSyncText = document.getElementById("loaderSyncText");
   const themeToggle = document.getElementById("themeToggle");
   const headerAuthBtn = document.getElementById("headerAuthBtn");
   const headerUserBtn = document.getElementById("headerUserBtn");
@@ -259,6 +358,7 @@
   const copyPromoBtn = document.getElementById("copyPromoBtn");
   const copyPromoLabel = document.getElementById("copyPromoLabel");
   const pricingHwidText = document.getElementById("pricingHwidText");
+  const pricingHwidSource = document.getElementById("pricingHwidSource");
   const pricingTrialState = document.getElementById("pricingTrialState");
   const claimTrialBtn = document.getElementById("claimTrialBtn");
   const claimTrialBtnText = document.getElementById("claimTrialBtnText");
@@ -301,6 +401,8 @@
   const profilePid = document.getElementById("profilePid");
   const profileSubBadge = document.getElementById("profileSubBadge");
   const profileSince = document.getElementById("profileSince");
+  const accLoaderSyncState = document.getElementById("accLoaderSyncState");
+  const syncLoaderNowBtn = document.getElementById("syncLoaderNowBtn");
   const accSubDetail = document.getElementById("accSubDetail");
   const accHwidDetail = document.getElementById("accHwidDetail");
   const redeemKeyForm = document.getElementById("redeemKeyForm");
@@ -320,7 +422,7 @@
   const downloadFeedback = document.getElementById("downloadFeedback");
 
   let modalMode = "register";
-  let pendingActionAfterAuth = null; // { type: "download" | "buy" | "trial", productId?: string }
+  let pendingActionAfterAuth = null;
   let customModalSubtitle = null;
   let feedbackTimer = null;
 
@@ -329,8 +431,6 @@
   let checkoutPayMethod = "sbp";
   let checkoutPromoApplied = false;
   let lastIssuedKey = "";
-
-  const deviceHwid = getDeviceHwid();
 
   // =========================================================================
   // Theme & Navigation
@@ -362,6 +462,31 @@
     e.preventDefault();
     switchTab("about");
   });
+
+  if (loaderSyncPill) {
+    loaderSyncPill.addEventListener("click", async () => {
+      loaderSyncText.textContent = "Проверка...";
+      const ok = await pollLoaderBridge(true);
+      if (!ok) {
+        switchTab("play");
+      } else {
+        switchTab("account");
+      }
+    });
+  }
+
+  if (syncLoaderNowBtn) {
+    syncLoaderNowBtn.addEventListener("click", async () => {
+      syncLoaderNowBtn.disabled = true;
+      syncLoaderNowBtn.textContent = "Синхронизация...";
+      const ok = await pollLoaderBridge(true);
+      syncLoaderNowBtn.disabled = false;
+      syncLoaderNowBtn.textContent = ok ? "Синхронизировано!" : "Лоадер не найден";
+      setTimeout(() => {
+        syncLoaderNowBtn.textContent = "Синхронизировать с лоадером";
+      }, 2200);
+    });
+  }
 
   if (previewModules) {
     previewModules.addEventListener("click", (e) => {
@@ -424,7 +549,7 @@
   }
 
   // =========================================================================
-  // Users, Accounts & Subscription Persistence
+  // Unified Account Store (Live InvokerLoader Bridge + localStorage Fallback)
   // =========================================================================
   function loadUsers() {
     try {
@@ -466,14 +591,17 @@
     }
   }
 
-  function getCurrentUserRecord() {
+  function getCurrentUserView() {
     const session = getSession();
     if (!session || !session.username) return null;
+    if (bridge.connected && bridge.remoteUser && bridge.remoteUser.username.toLowerCase() === session.username.toLowerCase()) {
+      return bridge.remoteUser;
+    }
     const users = loadUsers();
     return users.find((u) => u.username.toLowerCase() === session.username.toLowerCase()) || null;
   }
 
-  function updateCurrentUserRecord(mutator) {
+  function updateLocalUserRecord(mutator) {
     const session = getSession();
     if (!session || !session.username) return null;
     const users = loadUsers();
@@ -481,15 +609,15 @@
     if (!record) return null;
     mutator(record);
     saveUsers(users);
-    syncAccountUi();
     return record;
   }
 
   function setSession(userObj) {
     if (userObj) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(userObj));
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ pid: userObj.pid, username: userObj.username, createdAt: userObj.createdAt }));
     } else {
       localStorage.removeItem(SESSION_KEY);
+      bridge.remoteUser = null;
     }
     syncAccountUi();
   }
@@ -512,9 +640,7 @@
     const days = Math.floor(totalMin / 1440);
     const hours = Math.floor((totalMin % 1440) / 60);
     const mins = totalMin % 60;
-    if (days >= 1) {
-      return `${days} дн. ${hours} ч.`;
-    }
+    if (days >= 1) return `${days} дн. ${hours} ч.`;
     return `${hours} ч. ${String(mins).padStart(2, "0")} мин.`;
   }
 
@@ -531,32 +657,31 @@
       minute: "2-digit",
     });
     if (user.subPlan === "trial") {
-      return {
-        active: true,
-        isTrial: true,
-        badge: `Trial • ${rem}`,
-        detail: `Trial 4ч активен (до ${untilDate})`,
-      };
+      return { active: true, isTrial: true, badge: `Trial • ${rem}`, detail: `Trial 4ч активен (до ${untilDate})` };
     }
-    return {
-      active: true,
-      isTrial: false,
-      badge: `Активна • ${rem}`,
-      detail: `${user.subLabel || "Подписка"} до ${untilDate}`,
-    };
+    return { active: true, isTrial: false, badge: `Активна • ${rem}`, detail: `${user.subLabel || "Подписка"} до ${untilDate}` };
   }
 
   function syncAccountUi() {
-    const session = getSession();
-    const users = loadUsers();
-    const matched = session && session.username
-      ? users.find((u) => u.username.toLowerCase() === session.username.toLowerCase())
-      : null;
+    const activeHwid = getActiveHwid();
+    const matched = getCurrentUserView();
     const isLoggedIn = Boolean(matched);
 
-    // Update HWID + Trial status on Pricing tab
-    if (pricingHwidText) pricingHwidText.textContent = deviceHwid;
-    const trialUsed = isTrialUsedForHwid(deviceHwid);
+    // Header Loader Bridge Pill
+    if (loaderSyncPill && loaderSyncText) {
+      loaderSyncPill.classList.toggle("online", bridge.connected);
+      loaderSyncPill.classList.toggle("offline", !bridge.connected);
+      loaderSyncText.textContent = bridge.connected ? "Лоадер подключён" : "Лоадер оффлайн";
+    }
+
+    // Pricing HWID + Trial status
+    if (pricingHwidText) pricingHwidText.textContent = activeHwid;
+    if (pricingHwidSource) {
+      pricingHwidSource.textContent = bridge.connected ? "ПК • InvokerLoader" : "браузер (откройте лоадер)";
+      pricingHwidSource.classList.toggle("real", bridge.connected);
+    }
+
+    const trialUsed = isTrialUsedNow();
     if (pricingTrialState && claimTrialBtn && claimTrialBtnText) {
       if (matched && matched.subPlan === "trial" && matched.subExpiresAt > Date.now()) {
         pricingTrialState.textContent = `Активен • осталось ${formatRemainingTime(matched.subExpiresAt)}`;
@@ -569,21 +694,31 @@
         claimTrialBtn.disabled = true;
         claimTrialBtnText.textContent = "Trial использован";
       } else {
-        pricingTrialState.textContent = "Доступен 1 раз на этот HWID";
+        pricingTrialState.textContent = bridge.connected
+          ? "Доступен 1 раз на HWID вашего ПК"
+          : "Доступен 1 раз на этот HWID";
         pricingTrialState.className = "trial-state-label";
         claimTrialBtn.disabled = false;
         claimTrialBtnText.textContent = "Активировать Trial 4 часа";
       }
     }
 
-    // Update registration counter hint
+    // Registration cap counter
     if (regLimitNote) {
-      const regCount = users.filter((u) => !u.regHwid || u.regHwid === deviceHwid).length;
-      const left = Math.max(0, MAX_ACCOUNTS_PER_HWID - regCount);
+      let left;
+      let cap = MAX_ACCOUNTS_PER_HWID;
+      if (bridge.connected) {
+        left = bridge.regsRemaining;
+        cap = bridge.maxRegs;
+      } else {
+        const users = loadUsers();
+        const regCount = users.filter((u) => !u.regHwid || u.regHwid === activeHwid).length;
+        left = Math.max(0, MAX_ACCOUNTS_PER_HWID - regCount);
+      }
       regLimitNote.textContent =
         left > 0
-          ? `Защита от спама: можно создать ещё ${left} из ${MAX_ACCOUNTS_PER_HWID} аккаунтов на этот HWID`
-          : `Лимит регистраций на этот HWID исчерпан (${MAX_ACCOUNTS_PER_HWID}/${MAX_ACCOUNTS_PER_HWID})`;
+          ? `${bridge.connected ? "Связь с лоадером активна • " : ""}Можно создать ещё ${left} из ${cap} аккаунтов на этот HWID`
+          : `Лимит регистраций на этот HWID исчерпан (${cap}/${cap})`;
     }
 
     if (isLoggedIn) {
@@ -605,6 +740,11 @@
       if (profileSubBadge) {
         profileSubBadge.textContent = sub.badge;
         profileSubBadge.classList.toggle("inactive", !sub.active);
+      }
+      if (accLoaderSyncState) {
+        accLoaderSyncState.textContent = bridge.connected
+          ? `Подключён • реальный HWID ${bridge.hwid}`
+          : "Лоадер не запущен (откройте InvokerLoader.exe для синхронизации)";
       }
       if (accSubDetail) accSubDetail.textContent = sub.detail;
       if (accHwidDetail) {
@@ -652,7 +792,7 @@
       .slice()
       .reverse()
       .forEach((entry) => {
-        const redeemed = isKeyRedeemed(entry.key);
+        const redeemed = typeof entry.redeemed === "boolean" ? entry.redeemed : isLocalKeyRedeemed(entry.key);
         const row = document.createElement("div");
         row.className = "key-ledger-row";
         row.innerHTML = `
@@ -684,7 +824,7 @@
       }
       const actBtn = e.target.closest("[data-quick-redeem]");
       if (actBtn) {
-        const res = redeemKeyOnAccount(actBtn.dataset.quickRedeem);
+        const res = await redeemKeyOnAccount(actBtn.dataset.quickRedeem);
         if (redeemKeyMsg) {
           redeemKeyMsg.classList.toggle("ok", res.ok);
           redeemKeyMsg.textContent = res.message;
@@ -694,53 +834,80 @@
   }
 
   // =========================================================================
-  // Key Activation & 4-Hour HWID Trial Logic
+  // Key Activation & 4-Hour HWID Trial (Synced directly to InvokerLoader.exe!)
   // =========================================================================
-  function redeemKeyOnAccount(rawKey) {
-    const user = getCurrentUserRecord();
+  async function redeemKeyOnAccount(rawKey) {
+    const user = getCurrentUserView();
     if (!user) return { ok: false, message: "Войдите в аккаунт для активации ключа" };
+
+    if (bridge.connected) {
+      const res = await bridgeFetch("/api/redeem", { username: user.username, key: String(rawKey || "").trim() }, 2500);
+      if (res) {
+        if (res.meta) applyBridgeMeta(res.meta);
+        if (res.user) bridge.remoteUser = res.user;
+        syncAccountUi();
+        return { ok: !!res.ok, message: res.message || res.error || "Готово" };
+      }
+    }
 
     const check = verifyLicenseKey(rawKey);
     if (!check.valid) return { ok: false, message: check.error };
-    if (isKeyRedeemed(check.key)) {
+    if (isLocalKeyRedeemed(check.key)) {
       return { ok: false, message: "Этот ключ уже был активирован ранее" };
     }
 
     const prod = check.product;
-    markKeyRedeemed(check.key);
+    markLocalKeyRedeemed(check.key);
 
     if (prod.isHwidReset) {
-      updateCurrentUserRecord((u) => {
+      updateLocalUserRecord((u) => {
         u.boundHwid = null;
       });
+      syncAccountUi();
       return { ok: true, message: "HWID успешно сброшен! Можно привязать новый ПК." };
     }
 
     const addMs = prod.days * 24 * 60 * 60 * 1000;
-    updateCurrentUserRecord((u) => {
+    const activeHwid = getActiveHwid();
+    updateLocalUserRecord((u) => {
       const now = Date.now();
       const base = u.subExpiresAt && u.subExpiresAt > now && u.subPlan !== "trial" ? u.subExpiresAt : now;
       u.subExpiresAt = base + addMs;
       u.subPlan = prod.id;
       u.subLabel = prod.name;
-      if (!u.boundHwid) u.boundHwid = deviceHwid;
+      if (!u.boundHwid) u.boundHwid = activeHwid;
     });
-
+    syncAccountUi();
     return { ok: true, message: `Ключ активирован: ${prod.name} (+${prod.days} дн.)!` };
   }
 
-  function claimFourHourTrial() {
-    const user = getCurrentUserRecord();
+  async function claimFourHourTrial() {
+    const user = getCurrentUserView();
     if (!user) {
       pendingActionAfterAuth = { type: "trial" };
       openAuthModal("register", "Войдите или зарегистрируйтесь, чтобы активировать Trial 4ч");
       return;
     }
 
-    if (isTrialUsedForHwid(deviceHwid)) {
+    if (bridge.connected) {
+      const res = await bridgeFetch("/api/trial", { username: user.username }, 2500);
+      if (res) {
+        if (res.meta) applyBridgeMeta(res.meta);
+        if (res.user) bridge.remoteUser = res.user;
+        syncAccountUi();
+        if (trialInlineMsg) {
+          trialInlineMsg.classList.toggle("ok", !!res.ok);
+          trialInlineMsg.textContent = res.message || res.error || "";
+        }
+        return;
+      }
+    }
+
+    const activeHwid = getActiveHwid();
+    if (isTrialUsedNow()) {
       if (trialInlineMsg) {
         trialInlineMsg.classList.remove("ok");
-        trialInlineMsg.textContent = `Trial уже был использован на HWID ${deviceHwid} — абуз заблокирован`;
+        trialInlineMsg.textContent = `Trial уже был использован на HWID ${activeHwid} — абуз заблокирован`;
       }
       syncAccountUi();
       return;
@@ -754,13 +921,14 @@
       return;
     }
 
-    markTrialUsedForHwid(deviceHwid);
-    updateCurrentUserRecord((u) => {
+    markLocalTrialUsed(activeHwid);
+    updateLocalUserRecord((u) => {
       u.subExpiresAt = Date.now() + TRIAL_DURATION_MS;
       u.subPlan = "trial";
       u.subLabel = "Trial 4 часа";
-      u.boundHwid = deviceHwid;
+      u.boundHwid = activeHwid;
     });
+    syncAccountUi();
 
     if (trialInlineMsg) {
       trialInlineMsg.classList.add("ok");
@@ -769,13 +937,15 @@
   }
 
   if (claimTrialBtn) {
-    claimTrialBtn.addEventListener("click", claimFourHourTrial);
+    claimTrialBtn.addEventListener("click", () => {
+      claimFourHourTrial();
+    });
   }
 
   if (redeemKeyForm) {
-    redeemKeyForm.addEventListener("submit", (e) => {
+    redeemKeyForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const res = redeemKeyOnAccount(redeemKeyInput.value);
+      const res = await redeemKeyOnAccount(redeemKeyInput.value);
       redeemKeyMsg.classList.toggle("ok", res.ok);
       redeemKeyMsg.textContent = res.message;
       if (res.ok) redeemKeyInput.value = "";
@@ -811,7 +981,7 @@
   }
 
   function openCheckoutModal(productId) {
-    const user = getCurrentUserRecord();
+    const user = getCurrentUserView();
     if (!user) {
       pendingActionAfterAuth = { type: "buy", productId };
       openAuthModal("register", "Для покупки тарифа необходимо войти или зарегистрироваться");
@@ -908,27 +1078,37 @@
   if (confirmPayBtn) {
     confirmPayBtn.addEventListener("click", () => {
       const prod = PRODUCTS[checkoutProductId];
-      if (!prod || !getCurrentUserRecord()) return;
+      const user = getCurrentUserView();
+      if (!prod || !user) return;
 
       confirmPayBtn.disabled = true;
       confirmPayBtnText.textContent = "Проверка тестового платежа...";
 
-      setTimeout(() => {
+      setTimeout(async () => {
         const key = generateLicenseKey(checkoutProductId);
         const prices = getDiscountedPrices(prod, checkoutPromoApplied);
         const methodLabel = checkoutPayMethod === "sbp" ? "СБП" : "Карта";
         const paidText = `${formatRub(prices.rub)} (${methodLabel}${checkoutPromoApplied ? ", -10%" : ""})`;
+        const issuedAt = new Date().toLocaleString("ru-RU");
 
-        updateCurrentUserRecord((u) => {
+        const keyEntry = {
+          key,
+          productId: prod.id,
+          productName: prod.name,
+          paidText,
+          issuedAt,
+        };
+
+        if (bridge.connected) {
+          const pRes = await bridgeFetch("/api/purchase-record", Object.assign({ username: user.username }, keyEntry), 2000);
+          if (pRes && pRes.user) bridge.remoteUser = pRes.user;
+          if (pRes && pRes.meta) applyBridgeMeta(pRes.meta);
+        }
+        updateLocalUserRecord((u) => {
           if (!Array.isArray(u.purchasedKeys)) u.purchasedKeys = [];
-          u.purchasedKeys.push({
-            key,
-            productId: prod.id,
-            productName: prod.name,
-            paidText,
-            issuedAt: new Date().toLocaleString("ru-RU"),
-          });
+          u.purchasedKeys.push(keyEntry);
         });
+        syncAccountUi();
 
         lastIssuedKey = key;
         issuedKeyProduct.textContent = `${prod.name} • ${paidText}`;
@@ -939,7 +1119,7 @@
         checkoutFormStep.classList.add("hidden");
         checkoutSuccessStep.classList.remove("hidden");
         confirmPayBtn.disabled = false;
-      }, 550);
+      }, 500);
     });
   }
 
@@ -955,10 +1135,10 @@
   }
 
   if (activateIssuedNowBtn) {
-    activateIssuedNowBtn.addEventListener("click", () => {
+    activateIssuedNowBtn.addEventListener("click", async () => {
       if (!lastIssuedKey) return;
-      const res = redeemKeyOnAccount(lastIssuedKey);
       activateIssuedNowBtn.disabled = true;
+      const res = await redeemKeyOnAccount(lastIssuedKey);
       activateIssuedNowBtn.textContent = res.ok ? "Ключ активирован!" : res.message;
       if (res.ok && redeemKeyMsg) {
         redeemKeyMsg.classList.add("ok");
@@ -990,7 +1170,7 @@
   }
 
   function triggerLoaderDownload(customMsg) {
-    if (!getCurrentUserRecord()) return false;
+    if (!getCurrentUserView()) return false;
     const link = document.createElement("a");
     link.href = getLoaderDownloadUrl();
     link.download = "InvokerLoader.exe";
@@ -1006,7 +1186,7 @@
       downloadFeedback.classList.add("ok");
       downloadFeedback.textContent = customMsg || "Загрузка InvokerLoader.exe началась...";
       feedbackTimer = setTimeout(() => {
-        if (getCurrentUserRecord()) {
+        if (getCurrentUserView()) {
           downloadFeedback.classList.remove("ok");
           downloadFeedback.textContent = "InvokerLoader.exe • Автономная сборка • Подписка / Trial 4ч";
         }
@@ -1018,7 +1198,7 @@
   downloadButtons.forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.preventDefault();
-      if (!getCurrentUserRecord()) {
+      if (!getCurrentUserView()) {
         pendingActionAfterAuth = { type: "download" };
         openAuthModal("register", "Войдите или зарегистрируйтесь, чтобы скачать лаунчер");
         return;
@@ -1028,7 +1208,7 @@
   });
 
   // =========================================================================
-  // Auth Modal (With HWID Account Registration Cap)
+  // Auth Modal (Synced with InvokerLoader.exe + HWID Cap)
   // =========================================================================
   function setModalMode(mode) {
     modalMode = mode === "login" ? "login" : "register";
@@ -1119,16 +1299,41 @@
       return;
     }
 
+    // Check live connection right before auth so register/login hits InvokerLoader.exe directly!
+    if (!bridge.connected) {
+      await pollLoaderBridge(false);
+    }
+
+    if (bridge.connected) {
+      const endpoint = modalMode === "register" ? "/api/register" : "/api/login";
+      const res = await bridgeFetch(endpoint, { username, password }, 2500);
+      if (res) {
+        if (res.meta) applyBridgeMeta(res.meta);
+        if (!res.ok) {
+          modalMsg.textContent = res.error || "Ошибка авторизации";
+          return;
+        }
+        bridge.remoteUser = res.user;
+        const nextAct = pendingActionAfterAuth;
+        setSession(res.user);
+        closeAuthModal();
+        pendingActionAfterAuth = nextAct;
+        completePendingAction();
+        return;
+      }
+    }
+
+    // Offline browser fallback when InvokerLoader.exe is closed
     const users = loadUsers();
     const existing = users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+    const activeHwid = getActiveHwid();
 
     if (modalMode === "register") {
       if (existing) {
         modalMsg.textContent = "Этот никнейм уже занят — попробуйте войти";
         return;
       }
-      // Enforce non-infinite registration cap per HWID!
-      const hwidCount = users.filter((u) => !u.regHwid || u.regHwid === deviceHwid).length;
+      const hwidCount = users.filter((u) => !u.regHwid || u.regHwid === activeHwid).length;
       if (hwidCount >= MAX_ACCOUNTS_PER_HWID) {
         modalMsg.textContent = `Лимит регистраций на этом HWID исчерпан (макс. ${MAX_ACCOUNTS_PER_HWID} аккаунта)`;
         return;
@@ -1144,7 +1349,7 @@
         salt,
         hash,
         createdAt,
-        regHwid: deviceHwid,
+        regHwid: activeHwid,
         boundHwid: null,
         subExpiresAt: 0,
         subPlan: "",
@@ -1154,13 +1359,13 @@
       users.push(record);
       saveUsers(users);
       const nextAct = pendingActionAfterAuth;
-      setSession({ pid, username, createdAt });
+      setSession(record);
       closeAuthModal();
       pendingActionAfterAuth = nextAct;
       completePendingAction();
     } else {
       if (!existing) {
-        modalMsg.textContent = "Аккаунт не найден — зарегистрируйтесь";
+        modalMsg.textContent = "Аккаунт не найден — зарегистрируйтесь (или запустите InvokerLoader.exe)";
         return;
       }
       const hash = await hashPassword(password, existing.salt);
@@ -1169,7 +1374,7 @@
         return;
       }
       const nextAct = pendingActionAfterAuth;
-      setSession({ pid: existing.pid, username: existing.username, createdAt: existing.createdAt });
+      setSession(existing);
       closeAuthModal();
       pendingActionAfterAuth = nextAct;
       completePendingAction();
@@ -1182,10 +1387,30 @@
 
   changePasswordForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const session = getSession();
-    if (!session) return;
+    const user = getCurrentUserView();
+    if (!user) return;
     const oldPwd = oldPasswordInput.value;
     const nextPwd = newPasswordInput.value;
+
+    if (bridge.connected) {
+      const res = await bridgeFetch(
+        "/api/change-password",
+        { username: user.username, oldPassword: oldPwd, newPassword: nextPwd },
+        2500
+      );
+      if (res) {
+        pwdChangeMsg.classList.toggle("ok", !!res.ok);
+        pwdChangeMsg.textContent = res.message || res.error || "";
+        if (res.ok) {
+          oldPasswordInput.value = "";
+          newPasswordInput.value = "";
+        }
+        setTimeout(() => {
+          pwdChangeMsg.textContent = "";
+        }, 3500);
+        return;
+      }
+    }
 
     if (!oldPwd) {
       pwdChangeMsg.classList.remove("ok");
@@ -1199,20 +1424,18 @@
     }
 
     const users = loadUsers();
-    const record = users.find((u) => u.username.toLowerCase() === session.username.toLowerCase());
+    const record = users.find((u) => u.username.toLowerCase() === user.username.toLowerCase());
     if (!record) {
       pwdChangeMsg.classList.remove("ok");
       pwdChangeMsg.textContent = "Аккаунт не найден";
       return;
     }
-
     const oldHash = await hashPassword(oldPwd, record.salt);
     if (oldHash !== record.hash) {
       pwdChangeMsg.classList.remove("ok");
       pwdChangeMsg.textContent = "Неверный старый пароль";
       return;
     }
-
     if (nextPwd === oldPwd) {
       pwdChangeMsg.classList.remove("ok");
       pwdChangeMsg.textContent = "Новый пароль должен отличаться от старого";
@@ -1235,4 +1458,8 @@
 
   renderPricingCurrency();
   syncAccountUi();
+  pollLoaderBridge(false);
+  setInterval(() => {
+    pollLoaderBridge(false);
+  }, 2500);
 })();

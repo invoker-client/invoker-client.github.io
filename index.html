@@ -35,6 +35,11 @@
       </nav>
 
       <div class="header-actions">
+        <button type="button" class="loader-sync-pill offline" id="loaderSyncPill" title="Статус подключения к InvokerLoader.exe">
+          <span class="loader-sync-dot"></span>
+          <span id="loaderSyncText">Лоадер оффлайн</span>
+        </button>
+
         <button type="button" class="icon-pill-btn" id="themeToggle" title="Сменить тему" aria-label="Сменить тему">
           <span class="theme-icon-wrap">
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -401,7 +406,7 @@
             <strong>HWID</strong> — повторно забрать его на другом аккаунте на том же ПК не получится.
           </p>
           <div class="trial-hwid-row">
-            <span class="hwid-chip">HWID: <code id="pricingHwidText">INV-0000-0000-0000</code></span>
+            <span class="hwid-chip">HWID: <code id="pricingHwidText">INV-0000-0000-0000</code> <em class="hwid-src-tag" id="pricingHwidSource">браузер</em></span>
             <span class="trial-state-label" id="pricingTrialState">Доступен 1 раз на этот HWID</span>
           </div>
           <div class="utility-actions">
@@ -610,6 +615,10 @@
 
             <div class="account-hwid-box">
               <div class="account-hwid-row">
+                <span class="hwid-meta-lbl">Связь с лоадером</span>
+                <strong id="accLoaderSyncState">Лоадер не запущен (откройте InvokerLoader.exe)</strong>
+              </div>
+              <div class="account-hwid-row">
                 <span class="hwid-meta-lbl">Статус подписки</span>
                 <strong id="accSubDetail">Не активна</strong>
               </div>
@@ -618,6 +627,7 @@
                 <code id="accHwidDetail">Не привязан</code>
               </div>
               <div class="account-hwid-actions">
+                <button type="button" class="btn-glass btn-sm" id="syncLoaderNowBtn">Синхронизировать с лоадером</button>
                 <button type="button" class="btn-glass btn-sm" data-goto="pricing">Купить ключ / Trial</button>
                 <button type="button" class="btn-glass btn-sm" data-buy-product="hwid">Сброс ХВИД (250 ₽)</button>
               </div>

@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invoker Client — Клиент для Minecraft 1.21.11</title>
+  <link rel="icon" type="image/png" href="assets/invoker_logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Soft organic blurred atmosphere background -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grain-overlay"></div>
+  </div>
+
+  <!-- Floating Frosted-Glass Header -->
+  <header class="site-header">
+    <div class="header-pill">
+      <a href="#about" class="brand-link" data-nav="about">
+        <span class="brand-logo-wrap">
+          <img src="assets/invoker_logo.png" alt="Invoker Client" />
+        </span>
+        <span class="brand-title">InvokerClient</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Навигация">
+        <button type="button" class="nav-link active" data-tab="about">О клиенте</button>
+        <button type="button" class="nav-link" data-tab="pricing">Тарифы</button>
+        <button type="button" class="nav-link" data-tab="security">Безопасность</button>
+        <button type="button" class="nav-link" data-tab="play">Играть</button>
+        <button type="button" class="nav-link" data-tab="account">Аккаунт</button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-pill-btn" id="themeToggle" title="Сменить тему" aria-label="Сменить тему">
+          <span class="theme-icon-wrap">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 14.2A7.8 7.8 0 1 1 9.8 4a6.2 6.2 0 0 0 10.2 10.2Z"/>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3.8"/>
+              <line x1="12" y1="3.2" x2="12" y2="5.4"/>
+              <line x1="12" y1="18.6" x2="12" y2="20.8"/>
+              <line x1="5.8" y1="5.8" x2="7.3" y2="7.3"/>
+              <line x1="16.7" y1="16.7" x2="18.2" y2="18.2"/>
+              <line x1="3.2" y1="12" x2="5.4" y2="12"/>
+              <line x1="18.6" y1="12" x2="20.8" y2="12"/>
+              <line x1="5.8" y1="18.2" x2="7.3" y2="16.7"/>
+              <line x1="16.7" y1="7.3" x2="18.2" y2="5.8"/>
+            </svg>
+          </span>
+        </button>
+
+        <button type="button" class="btn-header-auth" id="headerAuthBtn">Регистрация</button>
+
+        <button type="button" class="btn-header-user hidden" id="headerUserBtn">
+          <span class="header-user-avatar" id="headerUserAvatar">U</span>
+          <span class="header-user-name" id="headerUserName">User</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- TAB 1: О КЛИЕНТЕ -->
+    <section class="tab-section active" id="tab-about">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow-pill">
+            <span class="eyebrow-dot"></span>
+            <span>MINECRAFT FABRIC 1.21.11 • v1.1 • TEST BILLING</span>
+          </div>
+          <h1>Invoker Client</h1>
+          <p class="hero-lead">
+            Продуманный клиент для одиночного мира Minecraft 1.21.11 — плавный ClickGUI с мягкими блюрами,
+            Chams, Custom Skybox, Blade Mode Cut, 28 суперспособностей и автономный лаунчер с привязкой по HWID.
+            Доступен <strong>4-часовой Trial</strong> для теста и гибкие тарифы от 60 ₽.
+          </p>
+
+          <div class="hero-cta-row">
+            <button type="button" class="btn-primary btn-lg" data-goto="pricing">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2.5"/>
+                <line x1="2" y1="10" x2="22" y2="10"/>
+              </svg>
+              <span>Выбрать тариф</span>
+            </button>
+            <button type="button" class="btn-glass btn-lg" data-goto="play">
+              <span>Скачать лаунчер</span>
+            </button>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <span class="metric-val">80+</span>
+              <span class="metric-lbl">модулей и способностей</span>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="metric-item">
+              <span class="metric-val">4 ч</span>
+              <span class="metric-lbl">Trial по HWID</span>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="metric-item">
+              <span class="metric-val">от 60 ₽</span>
+              <span class="metric-lbl">подписка / ключи</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Frosted-Glass ClickGUI Preview -->
+        <div class="hero-preview glass-card">
+          <div class="preview-header">
+            <div class="preview-brand">
+              <img src="assets/invoker_logo.png" alt="Invoker" />
+              <div>
+                <span class="preview-title">ClickGUI Preview</span>
+                <span class="preview-sub">Попробуй переключить модули</span>
+              </div>
+            </div>
+            <span class="preview-key-badge">RSHIFT</span>
+          </div>
+
+          <div class="preview-modules" id="previewModules">
+            <button type="button" class="preview-row on" data-preview-mod>
+              <div class="preview-row-info">
+                <span class="preview-mod-name">Chams (6 стилей)</span>
+                <span class="preview-mod-cat">Render</span>
+              </div>
+              <span class="mini-toggle" aria-hidden="true"><i></i></span>
+            </button>
+
+            <button type="button" class="preview-row on" data-preview-mod>
+              <div class="preview-row-info">
+                <span class="preview-mod-name">Cut (Blade Mode)</span>
+                <span class="preview-mod-cat">Combat</span>
+              </div>
+              <span class="mini-toggle" aria-hidden="true"><i></i></span>
+            </button>
+
+            <button type="button" class="preview-row on" data-preview-mod>
+              <div class="preview-row-info">
+                <span class="preview-mod-name">Superpowers (28)</span>
+                <span class="preview-mod-cat">Combat</span>
+              </div>
+              <span class="mini-toggle" aria-hidden="true"><i></i></span>
+            </button>
+
+            <button type="button" class="preview-row" data-preview-mod>
+              <div class="preview-row-info">
+                <span class="preview-mod-name">Custom Skybox HD</span>
+                <span class="preview-mod-cat">Render</span>
+              </div>
+              <span class="mini-toggle" aria-hidden="true"><i></i></span>
+            </button>
+
+            <button type="button" class="preview-row" data-preview-mod>
+              <div class="preview-row-info">
+                <span class="preview-mod-name">Kill Effect + Mix</span>
+                <span class="preview-mod-cat">Render</span>
+              </div>
+              <span class="mini-toggle" aria-hidden="true"><i></i></span>
+            </button>
+          </div>
+
+          <div class="preview-footer">
+            <span class="preview-status-dot"></span>
+            <span id="previewCountText">Активно модулей: 3</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Features Bento (Asymmetric, human-crafted) -->
+      <div class="features-block">
+        <div class="section-heading">
+          <span class="section-kicker">ЧТО ВНУТРИ v1.1</span>
+          <h2>Функционал и визуальные возможности</h2>
+        </div>
+
+        <div class="features-grid">
+          <article class="glass-card feature-card feature-wide">
+            <div class="feature-top">
+              <span class="feature-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </span>
+              <span class="feature-tag">Визуалы &amp; HUD</span>
+            </div>
+            <h3>Гладкий интерфейс, Chams и 3D-эффекты</h3>
+            <p>
+              Кастомный шрифт Inter, скруглённые стеклянные панели, 17 акцентов, 6 стилей <strong>Chams</strong>,
+              кубические HD <strong>Custom Skybox</strong>, <strong>Kill Effect</strong> со смешиванием и <strong>Mogged</strong>,
+              масштабируемый HUD, <strong>FreeCamera</strong>, <strong>Nametags</strong> и <strong>NoRender</strong>.
+            </p>
+          </article>
+
+          <article class="glass-card feature-card">
+            <div class="feature-top">
+              <span class="feature-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/>
+                  <path d="M9.6 4.6A2 2 0 1 1 11 8H2"/>
+                  <path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
+                </svg>
+              </span>
+              <span class="feature-tag">Combat &amp; Superpowers</span>
+            </div>
+            <h3>Blade Mode Cut и 28 способностей</h3>
+            <p>
+              <strong>Cut</strong> с реалистичной расчленёнкой, <strong>KillAura</strong>, <strong>Domain Expansion</strong>,
+              <strong>Time Stop</strong>, <strong>Black Hole</strong>, <strong>Crystal Barrage</strong>, <strong>Tornado</strong> и <strong>Mob Army</strong>.
+            </p>
+          </article>
+
+          <article class="glass-card feature-card">
+            <div class="feature-top">
+              <span class="feature-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M5 20a7 7 0 0 1 14 0"/>
+                </svg>
+              </span>
+              <span class="feature-tag">Ключи &amp; HWID</span>
+            </div>
+            <h3>Защита подписок и честный Trial</h3>
+            <p>
+              Ключи формата <code>xxxxxxxx-xxxxxxxx</code> активируются на сайте и в лоадере,
+              4-часовой Trial проверяется строго по <strong>HWID</strong>, а лимит аккаунтов защищает от абуза.
+            </p>
+          </article>
+
+          <article class="glass-card feature-card feature-wide">
+            <div class="feature-top">
+              <span class="feature-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="3"/>
+                  <line x1="9" y1="4" x2="9" y2="20"/>
+                </svg>
+              </span>
+              <span class="feature-tag">InvokerLoader</span>
+            </div>
+            <h3>Автономный лаунчер с проверкой лицензии</h3>
+            <p>
+              Один файл <code>InvokerLoader.exe</code> со встроенным модом, проверкой HWID и подписки,
+              быстрой активацией ключей, настройкой ОЗУ и мгновенным запуском Minecraft 1.21.11.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ТАРИФЫ И ПОДПИСКИ (TEST BILLING) -->
+    <section class="tab-section" id="tab-pricing">
+      <div class="pricing-header-row">
+        <div>
+          <span class="section-kicker">ТЕСТОВАЯ СИСТЕМА ПОДПИСОК</span>
+          <h2>Прайс-лист Invoker Client</h2>
+          <p class="pricing-lead">
+            После тестовой оплаты по СБП или карте вы сразу получите ключ <code>xxxxxxxx-xxxxxxxx</code>,
+            который можно активировать прямо в личном кабинете или в <code>InvokerLoader.exe</code>.
+          </p>
+        </div>
+
+        <div class="currency-switch" id="currencySwitch" role="group" aria-label="Валюта">
+          <button type="button" class="curr-btn active" data-curr="rub">₽ RUB</button>
+          <button type="button" class="curr-btn" data-curr="usd">$ USD</button>
+        </div>
+      </div>
+
+      <!-- Winter Promo Banner (NEW2027YEAR -10%) -->
+      <div class="promo-strip glass-card">
+        <div class="promo-strip-left">
+          <span class="promo-winter-tag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="2" x2="12" y2="22"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <line x1="5" y1="5" x2="19" y2="19"/>
+              <line x1="19" y1="5" x2="5" y2="19"/>
+            </svg>
+            <span>ЗИМНИЙ ПРОМОКОД</span>
+          </span>
+          <div class="promo-strip-text">
+            <strong>Скидка −10% на все товары и Сброс ХВИД</strong>
+            <span>Введите промокод при оформлении заказа — цена пересчитается автоматически</span>
+          </div>
+        </div>
+        <button type="button" class="promo-copy-pill" id="copyPromoBtn" data-promo="NEW2027YEAR">
+          <code>NEW2027YEAR</code>
+          <span id="copyPromoLabel">Копировать</span>
+        </button>
+      </div>
+
+      <!-- Main 4 Subscription Plans -->
+      <div class="plans-grid" id="plansGrid">
+        <!-- Plan 1: 3 Days -->
+        <article class="glass-card plan-card" data-plan-card="3d">
+          <div class="plan-top">
+            <span class="plan-index">01</span>
+            <span class="plan-badge">СТАРТ</span>
+          </div>
+          <h3>Invoker Client 3 Days</h3>
+          <p class="plan-desc">Идеально для первых тестов!</p>
+          <div class="plan-price-block">
+            <span class="plan-price-main" data-price-main="3d">60 ₽</span>
+            <span class="plan-price-alt" data-price-alt="3d">$0.73</span>
+          </div>
+          <ul class="plan-perks">
+            <li>Все 80+ модулей и v1.1 визуалы</li>
+            <li>Ключ вида <code>xxxxxxxx-xxxxxxxx</code></li>
+            <li>Промокод <code>NEW2027YEAR</code> (−10%)</li>
+          </ul>
+          <button type="button" class="btn-glass plan-buy-btn" data-buy-product="3d">
+            <span>Купить на 3 дня</span>
+          </button>
+        </article>
+
+        <!-- Plan 2: 14 Days -->
+        <article class="glass-card plan-card" data-plan-card="14d">
+          <div class="plan-top">
+            <span class="plan-index">02</span>
+            <span class="plan-badge">2 НЕДЕЛИ</span>
+          </div>
+          <h3>Invoker Client 14 Days</h3>
+          <p class="plan-desc">Оптимальный срок на две недели активной игры и экспериментов.</p>
+          <div class="plan-price-block">
+            <span class="plan-price-main" data-price-main="14d">100 ₽</span>
+            <span class="plan-price-alt" data-price-alt="14d">$1.22</span>
+          </div>
+          <ul class="plan-perks">
+            <li>Полный доступ на 14 дней</li>
+            <li>Мгновенная выдача ключа</li>
+            <li>Промокод <code>NEW2027YEAR</code> (−10%)</li>
+          </ul>
+          <button type="button" class="btn-glass plan-buy-btn" data-buy-product="14d">
+            <span>Купить на 14 дней</span>
+          </button>
+        </article>
+
+        <!-- Plan 3: 31 Days (Featured) -->
+        <article class="glass-card plan-card plan-featured" data-plan-card="31d">
+          <div class="plan-top">
+            <span class="plan-index">03</span>
+            <span class="plan-badge plan-badge-hot">ПОПУЛЯРНЫЙ</span>
+          </div>
+          <h3>Invoker Client 31 Days</h3>
+          <p class="plan-desc">Полный месяц доступа ко всем модулям, обновлениям и лоадеру.</p>
+          <div class="plan-price-block">
+            <span class="plan-price-main" data-price-main="31d">250 ₽</span>
+            <span class="plan-price-alt" data-price-alt="31d">$3.05</span>
+          </div>
+          <ul class="plan-perks">
+            <li>Полный доступ на 31 день</li>
+            <li>Приоритетные обновления v1.1+</li>
+            <li>С промокодом всего 225 ₽ / $2.75</li>
+          </ul>
+          <button type="button" class="btn-primary plan-buy-btn" data-buy-product="31d">
+            <span>Купить на 31 день</span>
+          </button>
+        </article>
+
+        <!-- Plan 4: 180 Days -->
+        <article class="glass-card plan-card" data-plan-card="180d">
+          <div class="plan-top">
+            <span class="plan-index">04</span>
+            <span class="plan-badge plan-badge-gold">ВЫГОДА</span>
+          </div>
+          <h3>Invoker Client 180 Days</h3>
+          <p class="plan-desc">Полгода без продлений — лучшая цена за день подписки.</p>
+          <div class="plan-price-block">
+            <span class="plan-price-main" data-price-main="180d">750 ₽</span>
+            <span class="plan-price-alt" data-price-alt="180d">$9.15</span>
+          </div>
+          <ul class="plan-perks">
+            <li>Полный доступ на 180 дней</li>
+            <li>Все будущие патчи включены</li>
+            <li>С промокодом всего 675 ₽ / $8.24</li>
+          </ul>
+          <button type="button" class="btn-glass plan-buy-btn" data-buy-product="180d">
+            <span>Купить на 180 дней</span>
+          </button>
+        </article>
+      </div>
+
+      <!-- Asymmetric Utility Row: Trial 4 Hours (HWID-locked) + HWID Reset -->
+      <div class="pricing-utility-grid">
+        <article class="glass-card trial-card">
+          <div class="utility-head">
+            <div>
+              <span class="section-kicker">БЕСПЛАТНЫЙ ТЕСТ • ЗАЩИТА ОТ АБУЗА</span>
+              <h3>Trial подписка на 4 часа</h3>
+            </div>
+            <span class="trial-duration-pill">04:00:00</span>
+          </div>
+          <p class="utility-desc">
+            Проверьте все функции Invoker Client перед покупкой. Триал привязывается строго к вашему
+            <strong>HWID</strong> — повторно забрать его на другом аккаунте на том же ПК не получится.
+          </p>
+          <div class="trial-hwid-row">
+            <span class="hwid-chip">HWID: <code id="pricingHwidText">INV-0000-0000-0000</code></span>
+            <span class="trial-state-label" id="pricingTrialState">Доступен 1 раз на этот HWID</span>
+          </div>
+          <div class="utility-actions">
+            <button type="button" class="btn-primary" id="claimTrialBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <polyline points="12 7 12 12 15.5 14"/>
+              </svg>
+              <span id="claimTrialBtnText">Активировать Trial 4 часа</span>
+            </button>
+            <span class="form-msg" id="trialInlineMsg"></span>
+          </div>
+        </article>
+
+        <article class="glass-card hwid-reset-card">
+          <div class="utility-head">
+            <div>
+              <span class="section-kicker">УСЛУГА АККАУНТА</span>
+              <h3>Сброс ХВИД</h3>
+            </div>
+            <div class="hwid-price-inline">
+              <span class="plan-price-main" data-price-main="hwid">250 ₽</span>
+              <span class="plan-price-alt" data-price-alt="hwid">$3.05</span>
+            </div>
+          </div>
+          <p class="utility-desc">
+            Сменили ПК, переустановили Windows или обновили железо? Ключ сброса мгновенно отвязывает
+            старый HWID от вашего аккаунта.
+          </p>
+          <div class="utility-actions">
+            <button type="button" class="btn-glass" data-buy-product="hwid">
+              <span>Купить Сброс ХВИД</span>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 3: БЕЗОПАСНОСТЬ -->
+    <section class="tab-section" id="tab-security">
+      <div class="section-banner glass-card">
+        <div class="shield-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3Z"/>
+            <polyline points="9 12 11.2 14.2 15.5 9.8"/>
+          </svg>
+        </div>
+        <div class="banner-copy">
+          <span class="section-kicker">ПРОВЕРЕНО И ПРОЗРАЧНО</span>
+          <h2>Мы гарантируем безопасность клиента</h2>
+          <p>
+            В Invoker Client и InvokerLoader <strong>нет вирусов, майнеров, стиллеров и любого другого вредоносного ПО</strong>.
+            HWID используется исключительно как односторонний SHA-256 хеш для защиты подписок и триала.
+          </p>
+        </div>
+      </div>
+
+      <div class="ledger-grid">
+        <div class="glass-card ledger-item">
+          <span class="ledger-num">01</span>
+          <h3>Ноль вирусов и скрытых процессов</h3>
+          <p>Лаунчер и мод не прописываются в автозагрузку Windows, не запускают фоновых сервисов и полностью закрываются после выхода.</p>
+        </div>
+
+        <div class="glass-card ledger-item">
+          <span class="ledger-num">02</span>
+          <h3>Защищённый HWID и солёные пароли</h3>
+          <p>Пароли защищены солёным SHA-256 хешем, а идентификатор HWID формируется локально в виде анонимного хеша для защиты триала от абуза.</p>
+        </div>
+
+        <div class="glass-card ledger-item">
+          <span class="ledger-num">03</span>
+          <h3>Чистая сборка на Fabric 1.21.11</h3>
+          <p>Работает поверх официального Fabric Loader и Fabric API — без подмены системных библиотек и сторонних инжекторов.</p>
+        </div>
+
+        <div class="glass-card ledger-item">
+          <span class="ledger-num">04</span>
+          <h3>Один автономный файл</h3>
+          <p>Лаунчер собран в единый <code>InvokerLoader.exe</code> без лишних скриптов, батников и открытых исходников — просто скачал и запустил.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ИГРАТЬ -->
+    <section class="tab-section" id="tab-play">
+      <div class="play-card glass-card">
+        <div class="play-card-glow" aria-hidden="true"></div>
+
+        <div class="play-head">
+          <div class="play-medallion">
+            <img src="assets/invoker_logo.png" alt="Invoker Client" />
+          </div>
+          <span class="eyebrow-pill"><span class="eyebrow-dot"></span>WINDOWS 10 / 11 (x64) • FABRIC 1.21.11</span>
+          <h2>Скачайте лоадер, активируйте ключ или Trial и играйте!</h2>
+          <p class="play-sub">
+            Один файл <code>InvokerLoader.exe</code> — не нужно ничего распаковывать.
+            Активируйте 4-часовой Trial по HWID или ключ подписки <code>xxxxxxxx-xxxxxxxx</code> на сайте или в лаунчере.
+          </p>
+        </div>
+
+        <div class="steps-row">
+          <div class="step-pill">
+            <span class="step-num">01</span>
+            <div>
+              <strong>Создайте аккаунт</strong>
+              <span>До 2 аккаунтов на 1 HWID</span>
+            </div>
+          </div>
+          <div class="step-pill">
+            <span class="step-num">02</span>
+            <div>
+              <strong>Активируйте подписку</strong>
+              <span>Trial 4ч или ключ из «Тарифов»</span>
+            </div>
+          </div>
+          <div class="step-pill">
+            <span class="step-num">03</span>
+            <div>
+              <strong>Запустите лоадер</strong>
+              <span>Minecraft 1.21.11 готов к игре</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="play-cta-block">
+          <button type="button" class="btn-primary btn-xl is-locked" id="downloadLoaderBtn" data-download-loader>
+            <svg class="icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2.5"/>
+              <path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>
+            </svg>
+            <svg class="icon-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="downloadBtnText">Установить лаунчер</span>
+          </button>
+          <span class="download-meta locked" id="downloadFeedback">Для скачивания войдите или зарегистрируйтесь</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: АККАУНТ -->
+    <section class="tab-section" id="tab-account">
+      <!-- Logged-out state -->
+      <div class="account-guest glass-card" id="accountGuest">
+        <div class="guest-medallion">
+          <img src="assets/invoker_logo.png" alt="Invoker Client" />
+        </div>
+        <h2>Личный кабинет Invoker Client</h2>
+        <p>Войдите в аккаунт или зарегистрируйтесь, чтобы покупать тарифы, активировать ключи и управлять HWID.</p>
+        <div class="guest-actions">
+          <button type="button" class="btn-primary btn-lg" id="accountRegisterBtn">Регистрация</button>
+          <button type="button" class="btn-glass btn-lg" id="accountLoginBtn">Войти</button>
+        </div>
+      </div>
+
+      <!-- Logged-in state -->
+      <div class="account-dashboard hidden" id="accountDashboard">
+        <div class="glass-card profile-hero-card">
+          <div class="profile-identity">
+            <div class="profile-avatar-lg" id="profileAvatar">U</div>
+            <div class="profile-meta">
+              <div class="profile-name-row">
+                <h2 id="profileUsername">User</h2>
+                <span class="pid-badge" id="profilePid">PID #1</span>
+                <span class="role-badge" id="profileSubBadge">Нет подписки</span>
+              </div>
+              <p class="profile-since" id="profileSince">Аккаунт активен • Minecraft 1.21.11</p>
+            </div>
+          </div>
+
+          <button type="button" class="btn-danger-glass" id="accountLogoutBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>Выйти</span>
+          </button>
+        </div>
+
+        <!-- Subscription Status + Key Activation Row -->
+        <div class="account-grid">
+          <div class="glass-card account-box">
+            <span class="section-kicker">АКТИВАЦИЯ КЛЮЧА НА САЙТЕ</span>
+            <h3>Ввести лицензионный ключ</h3>
+            <p class="account-box-desc">
+              Введите ключ вида <code>xxxxxxxx-xxxxxxxx</code>, полученный после оплаты подписки или услуги <strong>Сброс ХВИД</strong>.
+            </p>
+            <form id="redeemKeyForm" class="key-redeem-form" autocomplete="off">
+              <div class="field-well key-input-well">
+                <input
+                  type="text"
+                  id="redeemKeyInput"
+                  maxlength="17"
+                  placeholder="xxxxxxxx-xxxxxxxx"
+                  spellcheck="false"
+                  required
+                />
+              </div>
+              <button type="submit" class="btn-primary">Активировать</button>
+            </form>
+            <div class="form-msg" id="redeemKeyMsg"></div>
+
+            <div class="account-hwid-box">
+              <div class="account-hwid-row">
+                <span class="hwid-meta-lbl">Статус подписки</span>
+                <strong id="accSubDetail">Не активна</strong>
+              </div>
+              <div class="account-hwid-row">
+                <span class="hwid-meta-lbl">Привязка HWID</span>
+                <code id="accHwidDetail">Не привязан</code>
+              </div>
+              <div class="account-hwid-actions">
+                <button type="button" class="btn-glass btn-sm" data-goto="pricing">Купить ключ / Trial</button>
+                <button type="button" class="btn-glass btn-sm" data-buy-product="hwid">Сброс ХВИД (250 ₽)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card account-box">
+            <span class="section-kicker">МОИ КЛЮЧИ</span>
+            <h3>Купленные ключи</h3>
+            <p class="account-box-desc">
+              Все сгенерированные в тестовой оплате ключи сохраняются здесь — их можно скопировать в лоадер или активировать в один клик.
+            </p>
+            <div class="keys-ledger" id="userKeysLedger">
+              <div class="keys-empty">У вас пока нет купленных ключей — перейдите во вкладку «Тарифы».</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Watermark Preview + Change Password Row -->
+        <div class="account-grid">
+          <div class="glass-card account-box">
+            <span class="section-kicker">ПРЕВЬЮ ВАТЕРМАРКИ</span>
+            <h3>Как твой ник выглядит в игре</h3>
+            <div class="wm-live-preview">
+              <span class="wm-logo-chip"><img src="assets/invoker_logo.png" alt="Invoker" /></span>
+              <strong>InvokerClient</strong>
+              <span class="wm-dot"></span>
+              <span id="wmPreviewUser">User</span>
+              <span class="wm-dot"></span>
+              <span>144 FPS</span>
+              <span class="wm-dot"></span>
+              <span>0 ms</span>
+            </div>
+            <button type="button" class="btn-primary account-dl-btn" data-download-loader>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Установить лаунчер</span>
+            </button>
+          </div>
+
+          <div class="glass-card account-box">
+            <span class="section-kicker">БЕЗОПАСНОСТЬ АККАУНТА</span>
+            <h3>Сменить пароль</h3>
+            <form id="changePasswordForm" class="inline-pwd-form" autocomplete="off">
+              <div class="field-well">
+                <input type="password" id="oldPasswordInput" placeholder="Старый пароль" required />
+              </div>
+              <div class="field-well">
+                <input type="password" id="newPasswordInput" placeholder="Новый пароль (от 4 символов)" minlength="4" required />
+              </div>
+              <div class="form-msg" id="pwdChangeMsg"></div>
+              <button type="submit" class="btn-glass">Обновить пароль</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-contact-bar glass-card">
+        <span class="footer-contact-title">Связь:</span>
+        <a class="footer-tg-link" href="https://t.me/invokerclient" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21.2 4.6 2.8 11.8c-.9.35-.88 1.62.03 1.94l4.5 1.58 1.75 5.16c.28.82 1.32 1.06 1.94.44l2.6-2.62 4.6 3.36c.74.54 1.78.13 1.97-.76l2.3-14.9c.15-.9-.67-1.6-1.29-1.4Z"/>
+            <path d="M7.4 15.3 18 7.9"/>
+          </svg>
+          <span>Телеграм канал — <strong>https://t.me/invokerclient</strong></span>
+        </a>
+      </div>
+      <div class="footer-meta">
+        <span>Invoker Client • Для одиночного мира Minecraft 1.21.11</span>
+        <span>Тест подписок • Промокод NEW2027YEAR (−10%)</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Blurred-Backdrop Auth Modal (Регистрация / Вход) -->
+  <div class="modal-backdrop" id="authModal" aria-hidden="true">
+    <div class="modal-glass glass-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="6.5" y1="6.5" x2="17.5" y2="17.5"/>
+          <line x1="17.5" y1="6.5" x2="6.5" y2="17.5"/>
+        </svg>
+      </button>
+
+      <div class="modal-brand">
+        <span class="brand-logo-wrap brand-logo-md">
+          <img src="assets/invoker_logo.png" alt="Invoker" />
+        </span>
+        <div>
+          <h3 id="modalTitle">Invoker Client</h3>
+          <p id="modalSubtitle">Создайте аккаунт или войдите в профиль</p>
+        </div>
+      </div>
+
+      <div class="modal-tabs" id="modalTabs" data-mode="register">
+        <div class="modal-tabs-thumb" aria-hidden="true"></div>
+        <button type="button" class="modal-tab-btn active" data-mode="register">Регистрация</button>
+        <button type="button" class="modal-tab-btn" data-mode="login">Вход</button>
+      </div>
+
+      <div class="reg-limit-note" id="regLimitNote">Лимит защиты: до 2 аккаунтов на 1 HWID</div>
+
+      <form id="modalAuthForm" class="modal-form" autocomplete="off">
+        <label class="modal-field">
+          <span>Никнейм</span>
+          <div class="field-well">
+            <input type="text" id="modalUsername" maxlength="20" placeholder="Например: User" spellcheck="false" required />
+          </div>
+        </label>
+
+        <label class="modal-field">
+          <span>Пароль</span>
+          <div class="field-well">
+            <input type="password" id="modalPassword" maxlength="64" placeholder="Минимум 4 символа" required />
+          </div>
+        </label>
+
+        <div class="form-msg" id="modalMsg"></div>
+
+        <button type="submit" class="btn-primary modal-submit" id="modalSubmitBtn">Создать аккаунт</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Test Checkout Modal (СБП / Карта + Промокод NEW2027YEAR + Key Minting) -->
+  <div class="modal-backdrop" id="checkoutModal" aria-hidden="true">
+    <div class="modal-glass checkout-modal glass-card" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+      <button type="button" class="modal-close" id="checkoutCloseBtn" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="6.5" y1="6.5" x2="17.5" y2="17.5"/>
+          <line x1="17.5" y1="6.5" x2="6.5" y2="17.5"/>
+        </svg>
+      </button>
+
+      <!-- Step 1: Checkout Form -->
+      <div class="checkout-step" id="checkoutFormStep">
+        <div class="checkout-top">
+          <span class="section-kicker">ТЕСТОВАЯ ОПЛАТА • SANDBOX</span>
+          <h3 id="checkoutTitle">Invoker Client 31 Days</h3>
+          <p class="checkout-account-line">Аккаунт: <strong id="checkoutAccountName">User</strong></p>
+        </div>
+
+        <!-- Promo Code Box -->
+        <div class="promo-input-row">
+          <div class="field-well promo-well">
+            <input type="text" id="promoCodeInput" maxlength="24" placeholder="Промокод (NEW2027YEAR)" spellcheck="false" />
+          </div>
+          <button type="button" class="btn-glass promo-apply-btn" id="applyPromoBtn">Применить</button>
+        </div>
+        <div class="form-msg" id="promoFeedbackMsg"></div>
+
+        <!-- Payment Method Tabs (СБП / Карта) -->
+        <div class="pay-method-group">
+          <span class="pay-label">Способ оплаты</span>
+          <div class="pay-methods" id="payMethods">
+            <button type="button" class="pay-method-btn active" data-method="sbp">
+              <span class="pay-badge-icon">СБП</span>
+              <span class="pay-method-copy">
+                <strong>СБП</strong>
+                <small>Быстрый QR-платёж</small>
+              </span>
+            </button>
+            <button type="button" class="pay-method-btn" data-method="card">
+              <span class="pay-badge-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2.5"/>
+                  <line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+              </span>
+              <span class="pay-method-copy">
+                <strong>Карта</strong>
+                <small>МИР / Visa / MC</small>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SBP Test Panel -->
+        <div class="pay-panel" id="payPanelSbp">
+          <div class="sbp-qr-card">
+            <div class="sbp-qr-svg" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="currentColor">
+                <rect x="4" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4"/>
+                <rect x="9" y="9" width="8" height="8" rx="1"/>
+                <rect x="42" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4"/>
+                <rect x="47" y="9" width="8" height="8" rx="1"/>
+                <rect x="4" y="42" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4"/>
+                <rect x="9" y="47" width="8" height="8" rx="1"/>
+                <rect x="27" y="6" width="5" height="5"/>
+                <rect x="34" y="12" width="4" height="8"/>
+                <rect x="26" y="25" width="12" height="12" rx="2" fill="var(--accent)"/>
+                <rect x="44" y="28" width="6" height="6"/>
+                <rect x="53" y="34" width="7" height="6"/>
+                <rect x="28" y="43" width="6" height="6"/>
+                <rect x="39" y="45" width="7" height="14"/>
+                <rect x="50" y="48" width="10" height="5"/>
+                <rect x="52" y="56" width="8" height="4"/>
+                <rect x="6" y="28" width="6" height="8"/>
+                <rect x="16" y="31" width="5" height="5"/>
+              </svg>
+            </div>
+            <div class="sbp-info">
+              <strong>Тестовый QR СБП</strong>
+              <span>Выберите банк или сразу нажмите кнопку оплаты ниже — деньги не списываются.</span>
+              <div class="bank-chips" id="sbpBanks">
+                <button type="button" class="bank-chip active">Т-Банк</button>
+                <button type="button" class="bank-chip">Сбер</button>
+                <button type="button" class="bank-chip">Альфа</button>
+                <button type="button" class="bank-chip">ВТБ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Test Panel (Sandbox, zero real credentials) -->
+        <div class="pay-panel hidden" id="payPanelCard">
+          <div class="sandbox-card-box">
+            <div class="sandbox-card-head">
+              <span class="sandbox-chip">ТЕСТОВАЯ КАРТА</span>
+              <span class="sandbox-net">МИР • VISA • MC</span>
+            </div>
+            <div class="sandbox-card-num">2200 •••• •••• 2027</div>
+            <div class="sandbox-card-foot">
+              <span>SANDBOX TEST MODE</span>
+              <span>Списание: 0 ₽</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Price Summary -->
+        <div class="checkout-summary">
+          <div class="summary-row">
+            <span>Товар</span>
+            <span id="summaryBasePrice">250 ₽ / $3.05</span>
+          </div>
+          <div class="summary-row discount-row hidden" id="summaryDiscountRow">
+            <span>Промокод NEW2027YEAR (−10%)</span>
+            <span id="summaryDiscountVal">−25 ₽</span>
+          </div>
+          <div class="summary-row summary-total">
+            <span>Итого к оплате</span>
+            <strong id="summaryFinalPrice">250 ₽ <small>($3.05)</small></strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary modal-submit" id="confirmPayBtn">
+          <span id="confirmPayBtnText">Оплатить (тест)</span>
+        </button>
+      </div>
+
+      <!-- Step 2: Generated License Key Success -->
+      <div class="checkout-step hidden" id="checkoutSuccessStep">
+        <div class="key-success-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <span class="section-kicker">ТЕСТОВАЯ ОПЛАТА ПРОШЛА</span>
+        <h3>Ваш ключ готов!</h3>
+        <p class="checkout-success-sub" id="issuedKeyProduct">Invoker Client 31 Days</p>
+
+        <div class="issued-key-box">
+          <code id="issuedKeyValue">a1b2c3d4-e5f6g7h8</code>
+          <button type="button" class="btn-glass btn-sm" id="copyIssuedKeyBtn">Копировать</button>
+        </div>
+
+        <p class="issued-key-hint">
+          Ключ сохранён в разделе «Аккаунт → Мои ключи». Его можно активировать прямо сейчас на сайте или вставить в <code>InvokerLoader.exe</code>.
+        </p>
+
+        <div class="checkout-success-actions">
+          <button type="button" class="btn-primary modal-submit" id="activateIssuedNowBtn">Активировать сейчас</button>
+          <button type="button" class="btn-glass modal-submit" id="goToAccountAfterKeyBtn">Открыть кабинет</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
